@@ -8,6 +8,8 @@ domain="gui/$(id -u)"
 # Login agents cannot read Documents, Desktop, or Downloads. Keep the
 # program and the database beside each other, outside those folders.
 app="$HOME/Library/Application Support/trmnl-server"
+# launchd does not inherit your shell env, so bake the handle into the plist.
+: "${X_USERNAME:?set X_USERNAME (X handle, no @) before running this script}"
 
 cargo build --release --manifest-path "$root/Cargo.toml"
 mkdir -p "$HOME/Library/LaunchAgents" "$app"
@@ -53,6 +55,8 @@ cat > "$plist" <<EOF
   <dict>
     <key>HOME</key>
     <string>$HOME</string>
+    <key>X_USERNAME</key>
+    <string>$X_USERNAME</string>
   </dict>
 </dict>
 </plist>
