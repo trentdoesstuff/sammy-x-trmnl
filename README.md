@@ -2,6 +2,18 @@
 
 Local server for an 800×480 e-ink panel. It reads an X account at most once an hour and keeps that history in `data/history.sqlite`. The folder is gitignored. Query recipes are in [docs/sqlite.md](docs/sqlite.md).
 
+## Configuration
+
+The server looks for its settings in the environment, and reads two more from files in `~/.config`:
+
+- `X_USERNAME` — the X account handle to track (no leading `@`). Required; there is no default account.
+- `X_BEARER_TOKEN` — X API v2 bearer token. If unset, the server reads the token from `~/.config/xapi/token` (with or without a `Bearer ` prefix).
+- Discord webhook — read from `~/.config/discord/webhooks`, a file mapping a key to a webhook URL (key `testing_server_general_webhook`).
+- `X_ORGANIC_METRICS` — any non-empty / `true` value requests organic (non-public) metrics.
+- `COLLECT_OVERNIGHT_DATA` — collect X reads overnight.
+
+See `.env.example` for a template.
+
 ## Run it
 
 A `cargo run` in a terminal dies when that session ends. That is what stopped the server on Dec 10: no panic, the process was killed from outside while it waited for 7:00pm.
@@ -25,20 +37,20 @@ Run that again after a code change. It rebuilds the release binary, copies it in
 Start it after a stop:
 
 ```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.samirsatam.trmnl-server.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.trentdoesstuff.trmnl-server.plist
 ```
 
 Stop it:
 
 ```bash
-launchctl bootout gui/$(id -u)/com.samirsatam.trmnl-server
+launchctl bootout gui/$(id -u)/com.trentdoesstuff.trmnl-server
 ```
 
 A stop sends SIGTERM. The server writes `stopping after SIGTERM` to `data/server.log` and exits 0. The same line is written for SIGINT and SIGHUP. A clean exit stays stopped: the agent does not start the process again. The plist is still in `~/Library/LaunchAgents`, so the next login loads it again. To keep it from coming back at login, disable it before the stop:
 
 ```bash
-launchctl disable gui/$(id -u)/com.samirsatam.trmnl-server
-launchctl bootout gui/$(id -u)/com.samirsatam.trmnl-server
+launchctl disable gui/$(id -u)/com.trentdoesstuff.trmnl-server
+launchctl bootout gui/$(id -u)/com.trentdoesstuff.trmnl-server
 ```
 
 `sh scripts/install-service.sh` enables it again.
@@ -57,7 +69,7 @@ Each row in `post_reads` has a `tweet_id`. That id is the public status id, so t
 https://x.com/USERNAME/status/TWEET_ID
 ```
 
-`USERNAME` is `snapshots.username` for that row. For this account a stored id opens as `https://x.com/sammyisredhead/status/TWEET_ID`.
+`USERNAME` is `snapshots.username` for that row. For this account a stored id opens as `https://x.com/example_user/status/TWEET_ID`.
 
 ```sql
 SELECT 'https://x.com/' || s.username || '/status/' || p.tweet_id AS url,

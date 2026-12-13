@@ -53,7 +53,7 @@ SELECT datetime(hour_unix, 'unixepoch', 'localtime') AS hour_et,
        followers,
        followers - LAG(followers) OVER (ORDER BY hour_unix) AS gained
 FROM snapshots
-WHERE username = 'sammyisredhead'
+WHERE username = 'example_user'
 ORDER BY hour_unix;
 ```
 

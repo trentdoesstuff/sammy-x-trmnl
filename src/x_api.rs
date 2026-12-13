@@ -341,7 +341,7 @@ mod tests {
         assert!(!url.contains("non_public"));
         assert!(!tweet_url("99", true, false).contains("organic_metrics"));
         assert!(!tweet_url("99", false, true).contains("exclude="));
-        let user = user_url("sammyisredhead");
+        let user = user_url("example_user");
         assert!(user.contains("created_at"));
         assert!(user.contains("pinned_tweet_id"));
         assert!(user.contains("verified_type"));

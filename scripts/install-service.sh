@@ -2,7 +2,7 @@
 # Install a login agent so the server keeps running after this terminal closes.
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-label=com.samirsatam.trmnl-server
+label=com.trentdoesstuff.trmnl-server
 plist="$HOME/Library/LaunchAgents/$label.plist"
 domain="gui/$(id -u)"
 # Login agents cannot read Documents, Desktop, or Downloads. Keep the

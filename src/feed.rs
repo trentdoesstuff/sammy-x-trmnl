@@ -1016,7 +1016,7 @@ fn weekday_label(day: NaiveDate) -> &'static str {
 fn paused_account() -> AccountFeed {
     AccountFeed {
         name: "Paused".to_string(),
-        username: "sammyisredhead".to_string(),
+        username: "example_user".to_string(),
         followers: 0,
         following: 0,
         posts: 0,
@@ -1045,7 +1045,7 @@ pub async fn get_feed_image(
 }
 
 fn credentials() -> Option<(String, String)> {
-    let username = std::env::var("X_USERNAME").unwrap_or_else(|_| "sammyisredhead".to_string());
+    let username = std::env::var("X_USERNAME").unwrap_or_default();
     let username = username.trim().trim_start_matches('@');
     if username.is_empty()
         || username.len() > 15
