@@ -31,7 +31,7 @@ pub struct ScreenContent<'a> {
     pub heat_rows: &'a [HeatRow<'a>],
     /// Hour of day and follower gain for the strongest cell.
     pub best_hour: Option<(u32, i64)>,
-    /// Hour-over-hour follower deltas, at most the last five, oldest first.
+    /// Hour-over-hour follower deltas, at most the last eight, oldest first.
     pub hourly: &'a [i64],
     /// Military hour of each hourly bar, such as "09".
     pub hourly_labels: &'a [&'a str],
@@ -230,7 +230,7 @@ fn draw_account(
             width.saturating_sub(pad * 2),
             chart_h,
             scale,
-            "5-day",
+            "7-day",
             content.daily,
             content.daily_labels,
             "",

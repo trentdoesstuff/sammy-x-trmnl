@@ -852,6 +852,9 @@ fn sample_time(unix: i64) -> Option<DateTime<Tz>> {
     DateTime::from_timestamp(unix, 0).map(|utc| utc.with_timezone(&New_York))
 }
 
+const HOURLY_BARS: usize = 8;
+const DAILY_BARS: usize = 7;
+
 /// Follower change since the previous reading, for each daytime reading in the last 24 hours.
 /// The label is the clock time the later reading was stored. A gap stays on the chart.
 fn hourly_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, Vec<String>) {
@@ -872,8 +875,8 @@ fn hourly_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, V
         deltas.push(pair[1].followers as i64 - pair[0].followers as i64);
         labels.push(reading_label(at));
     }
-    if deltas.len() > 5 {
-        let skip = deltas.len() - 5;
+    if deltas.len() > HOURLY_BARS {
+        let skip = deltas.len() - HOURLY_BARS;
         deltas.drain(0..skip);
         labels.drain(0..skip);
     }
@@ -969,7 +972,7 @@ fn reading_label(at: DateTime<Tz>) -> String {
     format!("{clock}:{:02}{suffix}", at.minute())
 }
 
-/// Close-to-close change for each day that follows the previous calendar day. At most five bars.
+/// Close-to-close change for each day that follows the previous calendar day. At most seven bars.
 fn daily_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, Vec<&'static str>) {
     let mut last: Vec<(NaiveDate, u64)> = Vec::new();
     for sample in history {
@@ -983,7 +986,7 @@ fn daily_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, Ve
             last.push((day, sample.followers));
         }
     }
-    let earliest = now.date_naive() - chrono::Duration::days(5);
+    let earliest = now.date_naive() - chrono::Duration::days(DAILY_BARS as i64 - 1);
     let mut deltas = Vec::new();
     let mut labels = Vec::new();
     for pair in last.windows(2) {
@@ -993,8 +996,8 @@ fn daily_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, Ve
             labels.push(weekday_label(pair[1].0));
         }
     }
-    if deltas.len() > 5 {
-        let skip = deltas.len() - 5;
+    if deltas.len() > DAILY_BARS {
+        let skip = deltas.len() - DAILY_BARS;
         deltas.drain(0..skip);
         labels.drain(0..skip);
     }
@@ -1308,6 +1311,27 @@ mod tests {
     }
 
     #[test]
+    fn daily_chart_keeps_seven_weekdays() {
+        let mut history = Vec::new();
+        for offset in 0..12 {
+            let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap()
+                + chrono::Duration::days(offset);
+            record_sample(
+                &mut history,
+                at(day.year(), day.month(), day.day(), 22, 0),
+                5000 + offset as u64 * 10,
+            );
+        }
+        let now = at(2026, 12, 12, 21, 0);
+        let (daily, labels) = daily_changes(&history, now);
+        assert_eq!(daily.len(), 7);
+        assert_eq!(
+            labels,
+            vec!["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        );
+    }
+
+    #[test]
     fn old_cache_without_new_stats_still_loads() {
         let raw = r#"{"fetched_unix":1796734802,"account":{"name":"N","username":"u","followers":5126,"following":39,"posts":549,"tweets":[{"text":"hi","created_at":"2026-12-08T10:35:51.000Z","likes":83,"reposts":5,"replies":10,"media_url":null}]}}"#;
         let saved: SavedFeed = serde_json::from_str(raw).unwrap();
@@ -1361,28 +1385,31 @@ mod tests {
     }
 
     #[test]
-    fn charts_keep_five_hours_and_the_best_hour() {
+    fn charts_keep_eight_hours_and_the_best_hour() {
         let mut history = Vec::new();
         let mut followers = 5000_u64;
-        for hour in 8_u32..=14 {
+        for hour in 6_u32..=15 {
             followers += u64::from(hour);
             record_sample(&mut history, at(2026, 12, 8, hour, 0), followers);
         }
-        let now = at(2026, 12, 8, 14, 10);
+        let now = at(2026, 12, 8, 15, 10);
         let (deltas, labels) = hourly_changes(&history, now);
-        assert_eq!(deltas.len(), 5);
+        assert_eq!(deltas.len(), 8);
         assert_eq!(
             labels,
             vec![
+                "8:00am".to_string(),
+                "9:00am".to_string(),
                 "10:00am".to_string(),
                 "11:00am".to_string(),
                 "12:00pm".to_string(),
                 "1:00pm".to_string(),
                 "2:00pm".to_string(),
+                "3:00pm".to_string(),
             ]
         );
         let heat = best_hour_heatmap(&history, now);
-        assert_eq!(heat.best, Some((14, 14)));
+        assert_eq!(heat.best, Some((15, 15)));
         assert_eq!(heat.rows.len(), 1);
         assert!(daily_changes(&history, now).0.is_empty());
     }
