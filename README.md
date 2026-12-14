@@ -94,6 +94,12 @@ Three checks, in the order the data becomes usable:
 2. **Post and reply.** For each `tweet_id`, read views and likes across the hours it was stored. Group those rows by `conversation_id`. A reply that gains views next to its original is the one to keep. A curve that stops means the post left the latest 10, not that the post died.
 3. **Day of week.** After several weeks of `daily_closes`, subtract each close from the one before it and group by weekday. A month or a season needs months of closes.
 
+**Angles to keep.** These stay parked with the checks above.
+
+1. **Content type.** A personal post and a pro-America post can both draw traction. They cannot be separated from the hour alone. The stored `text` at that hour has to be read first.
+2. **Who is online.** A clock hour can look strong because that audience is on X then. Monday around 3:00pm ET is the example. Hour of day and content type are both in the claim, or the claim waits.
+3. **Before the text was stored.** An early hour can have a follower row and no post body. Thursday 11 December 2026 at 2:00pm and 10:00pm ET are the examples. If `post_reads` has no text for that hour, the public timeline is the fallback.
+
 **Sentiment, when it is run.** One score per `tweet_id`, using the stored `text`. Hourly copies are the same text and are not scored again. Originals and replies are scored the same way, then kept apart with `kind`.
 
 Use a public model trained on tweets. It returns three probabilities that sum to 1: negative, neutral, and positive. The label is the highest probability. Keep casing and emoji. Do not train or hand-tune the cutoff on this account.
