@@ -521,7 +521,7 @@ fn draw_half(
     let stats_h = stats_block_height(stat_px) + scale * 3;
     let heat_h = heatmap_height(content, width.saturating_sub(pad * 2), scale);
     let text_bottom = bottom.saturating_sub(stats_h + heat_h + pad);
-    let plain = strip_links(body);
+    let plain = limit_post(body);
     for line in wrap(&plain, max_width, px) {
         if y + step > text_bottom {
             break;
@@ -714,7 +714,21 @@ fn split_word(font: &Font, word: &str, max_width: u32, px: u32) -> Vec<String> {
     parts
 }
 
-/// Shrink a downloaded post image to a gray PNG the panel can dither later.
+/// Characters of the post on the live 800×480 panel, link removed.
+const POST_MAX_CHARS: usize = 270;
+
+/// Drop links, then keep at most `POST_MAX_CHARS`. A longer post ends with `…`.
+fn limit_post(text: &str) -> String {
+    let plain = strip_links(text);
+    if plain.chars().count() <= POST_MAX_CHARS {
+        return plain;
+    }
+    let mut cut: String = plain.chars().take(POST_MAX_CHARS - 1).collect();
+    cut.truncate(cut.trim_end().len());
+    cut.push('…');
+    cut
+}
+
 fn strip_links(text: &str) -> String {
     text.split_whitespace()
         .filter(|word| !is_link(word))
@@ -1002,6 +1016,20 @@ mod tests {
         let png = render_png(&with_heat, 800, 480);
         assert_ne!(without, png);
         assert!(png.len() <= 90_000, "png is {} bytes", png.len());
+    }
+
+    #[test]
+    fn long_post_ends_with_an_ellipsis() {
+        assert_eq!(limit_post("A short post."), "A short post.");
+        assert_eq!(
+            limit_post("See https://t.co/abc please."),
+            "See please."
+        );
+        let long = "word ".repeat(80);
+        let limited = limit_post(&long);
+        assert_eq!(limited.chars().count(), POST_MAX_CHARS);
+        assert!(limited.ends_with('…'));
+        assert!(!limited.contains("http"));
     }
 }
 

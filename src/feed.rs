@@ -854,6 +854,7 @@ fn sample_time(unix: i64) -> Option<DateTime<Tz>> {
 
 const HOURLY_BARS: usize = 8;
 const DAILY_BARS: usize = 7;
+const HEAT_DAYS: usize = 7;
 
 /// Follower change since the previous reading, for each daytime reading in the last 24 hours.
 /// The label is the clock time the later reading was stored. A gap stays on the chart.
@@ -894,9 +895,9 @@ struct Heatmap {
     best: Option<(u32, i64)>,
 }
 
-/// Follower gain by clock hour for the last five days. The best hour is the largest gain.
+/// Follower gain by clock hour for the last week. The best hour is the largest gain.
 fn best_hour_heatmap(history: &[FollowerSample], now: DateTime<Tz>) -> Heatmap {
-    let earliest = now.date_naive() - chrono::Duration::days(4);
+    let earliest = now.date_naive() - chrono::Duration::days(HEAT_DAYS as i64 - 1);
     let mut cells: Vec<(NaiveDate, u32, i64)> = Vec::new();
     for pair in history.windows(2) {
         let gap = pair[1].unix - pair[0].unix;
@@ -931,8 +932,8 @@ fn best_hour_heatmap(history: &[FollowerSample], now: DateTime<Tz>) -> Heatmap {
     let mut days: Vec<NaiveDate> = cells.iter().map(|cell| cell.0).collect();
     days.sort();
     days.dedup();
-    if days.len() > 5 {
-        days.drain(0..days.len() - 5);
+    if days.len() > HEAT_DAYS {
+        days.drain(0..days.len() - HEAT_DAYS);
     }
     let mut best: Option<(u32, i64)> = None;
     let rows = days
