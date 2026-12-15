@@ -7,6 +7,8 @@ use image::{ExtendedColorType, GrayImage, ImageEncoder, Luma};
 pub struct HeatRow<'a> {
     pub label: &'a str,
     pub gains: &'a [Option<i64>],
+    /// This row is the calendar day the image was built for.
+    pub today: bool,
 }
 
 pub struct ScreenContent<'a> {
@@ -757,6 +759,10 @@ fn heat_layout(hours: usize, width: u32, label_w: u32, row_min: u32) -> (u32, u3
     (label_w, slot, cell_size, row_h)
 }
 
+/// Today mark, then a gap, then the weekday, then a gap before the first cell.
+const TODAY_MARK: u32 = 7;
+const TODAY_MARK_PAD: u32 = 3;
+
 fn heat_label_width(content: &ScreenContent<'_>, px: u32) -> u32 {
     let font = bold();
     let widest = content
@@ -765,7 +771,8 @@ fn heat_label_width(content: &ScreenContent<'_>, px: u32) -> u32 {
         .map(|row| text_width(font, row.label, px))
         .max()
         .unwrap_or(0);
-    (widest + 4).max(text_width(font, "00", px))
+    let marked = widest + TODAY_MARK_PAD + TODAY_MARK + TODAY_MARK_PAD;
+    marked.max(text_width(font, "00", px))
 }
 
 fn heatmap_height(content: &ScreenContent<'_>, width: u32, scale: u32) -> u32 {
@@ -854,7 +861,12 @@ fn draw_heatmap(
         let row_y = grid_y + index as u32 * row_h;
         let text_y = row_y + row_h.saturating_sub(line_box(small)) / 2;
         let cell_y = row_y + row_h.saturating_sub(cell_size) / 2;
-        draw_text(img, row.label, x, text_y, small, 0, x + label_w);
+        let text_x = x + TODAY_MARK + TODAY_MARK_PAD;
+        draw_text(img, row.label, text_x, text_y, small, 0, x + label_w);
+        if row.today {
+            let mark_y = text_y + line_box(small).saturating_sub(TODAY_MARK) / 2;
+            draw_today_mark(img, x, mark_y, TODAY_MARK);
+        }
         for (col, gain) in row.gains.iter().enumerate().take(hours.len()) {
             let cx = x + label_w + col as u32 * slot;
             let level = gain.map(|gain| heat_level(gain, low, high));
@@ -880,6 +892,16 @@ fn draw_heatmap(
         let cx = x + label_w + col as u32 * slot;
         let text_x = cx + cell_size.saturating_sub(text_w) / 2;
         draw_text(img, &text, text_x, label_y, small, 0, limit);
+    }
+}
+
+/// Right-pointing pointer for today's row. Each row is a solid run, so the edge stays a step instead of a speckled diagonal.
+fn draw_today_mark(img: &mut GrayImage, x: u32, y: u32, size: u32) {
+    let half = size / 2;
+    for row in 0..size {
+        let from_mid = (row as i32 - half as i32).unsigned_abs();
+        let width = half.saturating_sub(from_mid) + 1;
+        fill_rect(img, x as i32, y as i32 + row as i32, width as i32, 1, 0);
     }
 }
 
@@ -1032,6 +1054,7 @@ mod tests {
         let row = HeatRow {
             label: "Tue",
             gains: &gains,
+            today: false,
         };
         let rows = [row];
         let mut with_heat = content(&hourly, &[], &labels);

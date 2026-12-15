@@ -200,6 +200,7 @@ impl FeedInner {
             .map(|row| crate::layout::HeatRow {
                 label: &row.label,
                 gains: &row.gains,
+                today: row.today,
             })
             .collect();
         let content = ScreenContent {
@@ -446,6 +447,7 @@ impl FeedInner {
                 .map(|row| crate::layout::HeatRow {
                     label: &row.label,
                     gains: &row.gains,
+                    today: row.today,
                 })
                 .collect();
             let content = ScreenContent {
@@ -887,6 +889,7 @@ fn hourly_changes(history: &[FollowerSample], now: DateTime<Tz>) -> (Vec<i64>, V
 struct HeatmapRow {
     label: String,
     gains: Vec<Option<i64>>,
+    today: bool,
 }
 
 struct Heatmap {
@@ -958,6 +961,7 @@ fn best_hour_heatmap(history: &[FollowerSample], now: DateTime<Tz>) -> Heatmap {
             HeatmapRow {
                 label: weekday_label(day).to_string(),
                 gains,
+                today: day == now.date_naive(),
             }
         })
         .collect();
