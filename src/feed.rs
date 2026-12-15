@@ -939,6 +939,7 @@ fn best_hour_heatmap(history: &[FollowerSample], now: DateTime<Tz>) -> Heatmap {
     let rows = days
         .into_iter()
         .map(|day| {
+            // None: that clock hour has no ~1h pair. Some(0): a real reading with no follower change.
             let gains = hours
                 .iter()
                 .map(|hour| {

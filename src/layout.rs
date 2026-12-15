@@ -862,6 +862,10 @@ fn draw_heatmap(
                 hours.get(col).copied() == Some(hour) && gain.is_some_and(|gain| gain == best_gain)
             });
             draw_heat_cell(img, cx, cell_y, cell_size, cell_size, level, best);
+            // A missing hour is blank data. A measured zero stays a shade, with no digit.
+            if gain.is_none() {
+                draw_cell_zero(img, cx, cell_y, cell_size);
+            }
         }
     }
     let label_y = grid_y + rows.len() as u32 * row_h;
@@ -877,6 +881,27 @@ fn draw_heatmap(
         let text_x = cx + cell_size.saturating_sub(text_w) / 2;
         draw_text(img, &text, text_x, label_y, small, 0, limit);
     }
+}
+
+/// A tiny 0 centered in a missing cell. Skipped when the cell is too small to hold it.
+fn draw_cell_zero(img: &mut GrayImage, x: u32, y: u32, cell: u32) {
+    let inset = 2;
+    if cell <= inset * 2 {
+        return;
+    }
+    let room = cell - inset * 2;
+    let mut px = room.min(10).max(1);
+    while px > 1 && (text_width(bold(), "0", px) > room || line_box(px) > room) {
+        px -= 1;
+    }
+    if text_width(bold(), "0", px) > room || line_box(px) > room {
+        return;
+    }
+    let text_w = text_width(bold(), "0", px);
+    let text_h = line_box(px);
+    let text_x = x + (cell.saturating_sub(text_w) / 2);
+    let text_y = y + (cell.saturating_sub(text_h) / 2);
+    draw_text(img, "0", text_x, text_y, px, 0, x + cell);
 }
 
 fn heat_level(gain: i64, low: i64, high: i64) -> u8 {
