@@ -84,13 +84,13 @@ The same `tweet_id` repeats once per hour while the post is still in the latest 
 
 ## Notes for later analysis
 
-Parked until more days are on disk. There is no separate trends table. A trend is rows from one table compared on a different key.
+Hour of day has a first hint below. The other checks stay parked. There is no separate trends table. A trend is rows from one table compared on a different key.
 
 When this is picked up, each claim should show which rows were compared, why that cut was used, and what result would have made the claim fail. A follower spike gets tied to the hour and to the posts stored in that window, with the status URL, before it is called a day effect or a content effect.
 
 Three checks, in the order the data becomes usable:
 
-1. **Hour of day.** Average the follower change by clock hour from `snapshots`. One similar day is a hint. Three similar days is a pattern. Overnight hours are part of this.
+1. **Hour of day.** Average the follower change by clock hour from `snapshots`. One similar day is a hint. Three similar days is a pattern. Overnight hours are part of this. The first pass is the hint below. It is not a pattern.
 2. **Post and reply.** For each `tweet_id`, read views and likes across the hours it was stored. Group those rows by `conversation_id`. A reply that gains views next to its original is the one to keep. A curve that stops means the post left the latest 10, not that the post died.
 3. **Day of week.** After several weeks of `daily_closes`, subtract each close from the one before it and group by weekday. A month or a season needs months of closes.
 
@@ -107,3 +107,17 @@ Use a public model trained on tweets. It returns three probabilities that sum to
 Join each label to that post's view change over the hours it was stored. A label counts only once it has at least 15 posts. A negative label with a higher view gain is a real result. Positive versus negative is not post quality.
 
 Repeated wording is a separate pass. Turn each stored text into a vector and group the near matches. Same text, different parameter. It waits until the sentiment scores have something to sit next to.
+
+### Hour-of-day hint, 11–16 December 2026
+
+Run on 17 December 2026 from `data/history.sqlite`. No weekday split, no season split, and no sentiment score.
+
+**Rows.** The six ET dates 11–16 December, midnight to midnight. That is 144 `snapshots` rows, every one `full_read = 1`, one per clock hour. Each score uses a pair of consecutive snapshots. All 144 gaps fell in 45–100 minutes, so none were dropped. The earlier row of the midnight pair is 10 December 11:00pm, which is outside the six days and is only there so the midnight change has a start. December 8, 9, 10, and 17 are out of the average: 8 and 9 have no overnight, 10 is missing 7pm (the 6:00pm–8:18pm gap, so 7, 8, and 9pm are not hour-sized), and 17 was still open.
+
+**Score.** For each pair, follower change is the later `followers` minus the earlier one. The clock hour is the America/New_York hour of the later snapshot. The hour score is the unweighted mean of those six changes, one per date. The leave-Monday-out score is the same mean on the other five dates.
+
+**Result.** On all six days the highest hours are 5pm (mean +12.2) and 6pm (mean +9.8). Drop Monday 14 December and those fall to +6.8 and +3.4. The highest leave-Monday-out hour is midnight (+8.6), then 10am (+7.8). Monday’s own 4pm, 5pm, and 6pm readings are +38, +39, and +42. The other five days at those same hours are at most +5, +10, and +7. Monday noon through 6pm (clock hours 12–18, the span from 11am to 6pm) sums to +171. The other five days, in date order, sum to +37, +18, +19, +55, and +19. Tuesday 15 December gained +216 followers that day, close to Monday’s +301, but only +23 of it fell in the 4pm through 7pm readings (clock hours 16–19). The afternoon shape does not travel with the size of the day.
+
+**Tied posts, not a content claim.** A spike is tied to the rows stored in that window before anyone calls it a content effect. This does not do that call. Content type stays parked. During the Monday jump, the latest 10 included `2132525531048595894`, first stored at the 1pm snapshot (997 views, 117 likes) and still there at 7pm (33,623 views, 1,713 likes). Open it as `https://x.com/example_user/status/2132525531048595894` (the live handle is `snapshots.username` on that row). A second original, `2132584023348089314`, enters at the 5pm snapshot. The 4pm follower reading (+38) is before that second post exists. No text was classified.
+
+**What would falsify this.** The “Monday skews the average” claim fails if another of these six days has 4pm–6pm readings in Monday’s range (about +38 to +42), or if a second day sums near +171 from noon through 6pm. Neither happened. The “late afternoon is the strong part of the day” claim fails because, without Monday, 4pm–6pm is not above midnight or 10am. That claim is rejected. Three similar days would be a pattern. Here five similar days are flat and one day is the whole lift, so this stays a hint.
